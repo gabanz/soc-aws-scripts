@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: "CloudFormation StackSet to enable AWS Config in all accounts and regions"
+
+Resources:
+  AWSConfigRole:
+    Type: "AWS::IAM::Role"
+    Properties:
+      RoleName: "AWSConfigRole"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: "Allow"
+            Principal:
+              Service: "config.amazonaws.com"
+            Action: "sts:AssumeRole"
+      Policies:
+        - PolicyName: "AWSConfigPolicy"
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: "Allow"
+                Action:
+                  - "s3:PutObject"
+                  - "s3:GetBucketAcl"
+                  - "sns:Publish"
+                Resource: "*"
+
+  ConfigurationRecorder:
+    Type: "AWS::Config::ConfigurationRecorder"
+    Properties:
+      Name: "default"
+      RoleARN: !GetAtt AWSConfigRole.Arn
+      RecordingGroup:
+        AllSupported: true
+        IncludeGlobalResourceTypes: true
+
+  DeliveryChannel:
+    Type: "AWS::Config::DeliveryChannel"
+    Properties:
+      Name: "default"
+      S3BucketName: "my-config-logs-bucket"
+      ConfigSnapshotDeliveryProperties:
+        DeliveryFrequency: "Six_Hours"
